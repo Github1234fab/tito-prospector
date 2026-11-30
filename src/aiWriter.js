@@ -84,31 +84,55 @@ function extractJsonObject(rawText) {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function callGemini(systemPrompt, userPrompt) {
   const { geminiApiKey, geminiModel } = config.ai;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+  const candidateModels = [...new Set([geminiModel, 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite'])];
+  let lastError = null;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        temperature: 0.65,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  for (const model of candidateModels) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini API HTTP ${res.status}: ${errText.slice(0, 250)}`);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            temperature: 0.65,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return extractJsonObject(text);
+      }
+
+      const errText = await res.text().catch(() => '');
+      lastError = new Error(`Gemini API (${model}) HTTP ${res.status}: ${errText.slice(0, 220)}`);
+
+      // Retry automatique en cas de pic de charge temporaire (503 / 429 / 500)
+      if ((res.status === 503 || res.status === 429 || res.status === 500) && attempt < 3) {
+        await sleep(attempt * 2500);
+        continue;
+      }
+
+      // Si 404 ou toujours 503 après 3 tentatives, on tente le modèle de secours suivant
+      if (res.status === 404 || res.status === 503 || res.status === 429) {
+        break;
+      }
+
+      throw lastError;
+    }
   }
 
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return extractJsonObject(text);
+  throw lastError || new Error('Gemini API indisponible.');
 }
 
 async function callOpenAI(systemPrompt, userPrompt) {

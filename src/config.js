@@ -42,7 +42,7 @@ export const config = {
   ai: {
     provider: (process.env.AI_PROVIDER || '').trim().toLowerCase(),
     geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
-    geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+    geminiModel: (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim(),
     openaiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
     openaiModel: (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim(),
     anthropicApiKey: (process.env.ANTHROPIC_API_KEY || '').trim(),
