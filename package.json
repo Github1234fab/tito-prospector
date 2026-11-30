@@ -1,0 +1,18 @@
+{
+  "name": "tito-prospector",
+  "version": "1.0.0",
+  "description": "Agent de prospection B2B éthique pour Tito (tito-gestion.com) — Associations loi 1901 & Micro-entrepreneurs",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js run",
+    "find": "node src/index.js find",
+    "review": "node src/index.js review",
+    "stats": "node src/index.js stats",
+    "test-smtp": "node src/index.js test-smtp"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "nodemailer": "^6.10.0"
+  }
+}
